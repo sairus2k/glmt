@@ -434,12 +434,20 @@ type tableLayout struct {
 
 const commitsFmt = "%d commits"
 
+// maxAuthorWidth caps the author column so one long username (e.g. a project
+// access token bot like project_3_bot_<32 hex>) does not squeeze every title.
+const maxAuthorWidth = 20
+
+func authorLabel(username string) string {
+	return truncateText("@"+username, maxAuthorWidth)
+}
+
 // computeLayout computes column widths for table alignment across all MRs.
 func (m MRListModel) computeLayout() tableLayout {
 	var l tableLayout
 	for _, mr := range m.eligible {
 		l.maxIID = max(l.maxIID, ansi.StringWidth(fmt.Sprintf("!%d", mr.IID)))
-		l.maxAuthor = max(l.maxAuthor, ansi.StringWidth("@"+mr.Author))
+		l.maxAuthor = max(l.maxAuthor, ansi.StringWidth(authorLabel(mr.Author)))
 		l.maxCommits = max(l.maxCommits, ansi.StringWidth(fmt.Sprintf(commitsFmt, mr.CommitCount)))
 		if mr.ApprovalCount > 0 {
 			l.maxApprovals = max(l.maxApprovals, ansi.StringWidth(fmt.Sprintf("✓ %d", mr.ApprovalCount)))
@@ -448,7 +456,7 @@ func (m MRListModel) computeLayout() tableLayout {
 	for _, imr := range m.ineligible {
 		mr := imr.MR
 		l.maxIID = max(l.maxIID, ansi.StringWidth(fmt.Sprintf("!%d", mr.IID)))
-		l.maxAuthor = max(l.maxAuthor, ansi.StringWidth("@"+mr.Author))
+		l.maxAuthor = max(l.maxAuthor, ansi.StringWidth(authorLabel(mr.Author)))
 		l.maxCommits = max(l.maxCommits, ansi.StringWidth(fmt.Sprintf(commitsFmt, mr.CommitCount)))
 		if mr.ApprovalCount > 0 {
 			l.maxApprovals = max(l.maxApprovals, ansi.StringWidth(fmt.Sprintf("✓ %d", mr.ApprovalCount)))
@@ -564,7 +572,7 @@ func (m MRListModel) renderEligibleRow(mr *gitlab.MergeRequest, idx int, lay tab
 	lb.WriteString(padRight(first, lay.titleWidth))
 	lb.WriteString("  ")
 
-	lb.WriteString(padLeft(sFaint.Styled("@"+mr.Author), lay.maxAuthor))
+	lb.WriteString(padLeft(sFaint.Styled(authorLabel(mr.Author)), lay.maxAuthor))
 	lb.WriteString("  ")
 	lb.WriteString(padLeft(sFaint.Styled(fmt.Sprintf(commitsFmt, mr.CommitCount)), lay.maxCommits))
 
@@ -605,7 +613,7 @@ func (m MRListModel) renderIneligibleRow(imr IneligibleMR, idx int, lay tableLay
 	lb.WriteString(padRight(sDim.Styled(first), lay.titleWidth))
 	lb.WriteString("  ")
 
-	lb.WriteString(padLeft(sDim.Styled("@"+imr.MR.Author), lay.maxAuthor))
+	lb.WriteString(padLeft(sDim.Styled(authorLabel(imr.MR.Author)), lay.maxAuthor))
 	lb.WriteString("  ")
 	lb.WriteString(padLeft(sDim.Styled(fmt.Sprintf(commitsFmt, imr.MR.CommitCount)), lay.maxCommits))
 

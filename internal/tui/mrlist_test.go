@@ -664,3 +664,19 @@ func TestIneligibleIcon(t *testing.T) {
 		})
 	}
 }
+
+func TestMRList_LongAuthorTruncated(t *testing.T) {
+	botMR := &gitlab.MergeRequest{
+		IID: 70, Title: "Update dependency foo", Author: "project_3_bot_88b96203d3120b44ed52d9026ee76eab",
+		HeadPipelineStatus: "success", DetailedMergeStatus: "mergeable",
+		BlockingDiscussionsResolved: true, CreatedAt: "2025-01-16T00:00:00Z",
+	}
+	m := loadModel([]*gitlab.MergeRequest{eligibleMR1, botMR})
+
+	lay := m.computeLayout()
+	assert.Equal(t, maxAuthorWidth, lay.maxAuthor)
+
+	viewStr := m.View().Content
+	assert.Contains(t, viewStr, "@project_3_bot_88b9…")
+	assert.NotContains(t, viewStr, botMR.Author)
+}
