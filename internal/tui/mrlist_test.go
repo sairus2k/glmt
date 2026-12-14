@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -350,10 +351,10 @@ func TestMRList_ViewShowsStatusIcons(t *testing.T) {
 	view := m.View()
 	viewStr := view.Content
 
-	assert.Contains(t, viewStr, "\u270E")         // draft icon
-	assert.Contains(t, viewStr, "\u25C7")         // unresolved threads icon
-	assert.Contains(t, viewStr, "\u2717")         // failed/unknown icon
-	assert.Contains(t, viewStr, spinnerFrames[0]) // running pipeline spinner
+	assert.Contains(t, viewStr, "\u270E")           // draft icon
+	assert.Contains(t, viewStr, "\u25C7")           // unresolved threads icon
+	assert.Contains(t, viewStr, sError.Styled("?")) // unknown merge status icon
+	assert.Contains(t, viewStr, spinnerFrames[0])   // running pipeline spinner
 }
 
 func TestMRList_CurrentMRURL(t *testing.T) {
@@ -648,14 +649,15 @@ func TestIneligibleIcon(t *testing.T) {
 		wantChar string
 	}{
 		{"pipeline failed", "\u2717"},
-		{"blocked", "\u2717"},
+		{"conflicts", "\u2260"},
+		{"blocked", "?"},
 		{"pipeline running", spinnerFrames[0]},
 		{"checking", spinnerFrames[0]},
 		{"unchecked", spinnerFrames[0]},
 		{"draft", "\u270E"},
 		{"unresolved threads", "\u25C7"},
 		{"requested changes", "\u21BB"},
-		{"some_unknown_status", "\u2717"},
+		{"some_unknown_status", "?"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.reason, func(t *testing.T) {
@@ -679,4 +681,70 @@ func TestMRList_LongAuthorTruncated(t *testing.T) {
 	viewStr := m.View().Content
 	assert.Contains(t, viewStr, "@project_3_bot_88b9…")
 	assert.NotContains(t, viewStr, botMR.Author)
+}
+
+func TestIneligibleDetail(t *testing.T) {
+	tests := []struct {
+		name string
+		mr   *gitlab.MergeRequest
+		want string
+	}{
+		{"draft", draftMR, "draft"},
+		{"pipeline running", runningMR, "pipeline is running"},
+		{"pipeline failed", &gitlab.MergeRequest{HeadPipelineStatus: "failed"}, "pipeline failed"},
+		{"pipeline canceled", &gitlab.MergeRequest{HeadPipelineStatus: "canceled"}, "pipeline canceled"},
+		{"no pipeline", &gitlab.MergeRequest{}, "no pipeline"},
+		{
+			"conflicts",
+			&gitlab.MergeRequest{HeadPipelineStatus: "success", DetailedMergeStatus: "need_rebase", HasConflicts: true},
+			"merge conflicts, resolve them in the source branch",
+		},
+		{"unresolved threads", unresolvedMR, "unresolved discussions"},
+		{
+			"requested changes",
+			&gitlab.MergeRequest{HeadPipelineStatus: "success", DetailedMergeStatus: "requested_changes"},
+			"reviewer requested changes",
+		},
+		{
+			"blocked",
+			&gitlab.MergeRequest{HeadPipelineStatus: "success", DetailedMergeStatus: "blocked_status"},
+			"blocked by another merge request",
+		},
+		{"unchecked", uncheckedMR, "GitLab is checking mergeability"},
+		{"unknown status", conflictMR, "not mergeable: broken_status"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ok, reason := classifyMR(tt.mr)
+			require.False(t, ok)
+			assert.Equal(t, tt.want, ineligibleDetail(IneligibleMR{MR: tt.mr, Reason: reason}))
+		})
+	}
+}
+
+func TestMRList_ViewShowsReasonForIneligibleUnderCursor(t *testing.T) {
+	m := loadModel([]*gitlab.MergeRequest{eligibleMR1, conflictMR})
+
+	assert.NotContains(t, m.View().Content, "not mergeable")
+
+	m = sendKey(m, "down")
+	assert.Contains(t, m.View().Content, "not mergeable: broken_status")
+}
+
+func TestMRList_ReasonLineStaysWithinContentHeight(t *testing.T) {
+	mrs := []*gitlab.MergeRequest{conflictMR}
+	for i := range 30 {
+		mr := *eligibleMR1
+		mr.IID = 100 + i
+		mrs = append(mrs, &mr)
+	}
+	m := loadModel(mrs)
+	m.contentHeight = 12
+	for range 30 {
+		m = sendKey(m, "down")
+	}
+
+	content := m.View().Content
+	assert.Contains(t, content, "not mergeable: broken_status")
+	assert.LessOrEqual(t, strings.Count(content, "\n"), m.contentHeight)
 }

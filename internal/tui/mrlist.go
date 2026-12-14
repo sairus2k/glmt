@@ -111,8 +111,10 @@ func classifyMR(mr *gitlab.MergeRequest) (eligible bool, reason string) {
 // ineligibleIcon returns a category-specific icon for an ineligible MR reason.
 func ineligibleIcon(reason string, spinnerFrame int) string {
 	switch reason {
-	case "pipeline failed", "blocked":
+	case "pipeline failed":
 		return sError.Styled("\u2717")
+	case "conflicts":
+		return sError.Styled("\u2260")
 	case reasonPipelineRunning, "checking", "unchecked":
 		return sRunning.Styled(spinnerFrames[spinnerFrame])
 	case "draft":
@@ -122,7 +124,35 @@ func ineligibleIcon(reason string, spinnerFrame int) string {
 	case "requested changes":
 		return sWarning.Styled("\u21BB")
 	default:
-		return sError.Styled("\u2717")
+		return sError.Styled("?")
+	}
+}
+
+// ineligibleDetail explains in words why an MR cannot be selected.
+func ineligibleDetail(imr IneligibleMR) string {
+	switch imr.Reason {
+	case "draft":
+		return "draft"
+	case reasonPipelineRunning:
+		return "pipeline is running"
+	case "pipeline failed":
+		// The reason also covers canceled, created and missing pipelines.
+		if imr.MR.HeadPipelineStatus == "" {
+			return "no pipeline"
+		}
+		return "pipeline " + imr.MR.HeadPipelineStatus
+	case "conflicts":
+		return "merge conflicts, resolve them in the source branch"
+	case reasonUnresolvedThreads:
+		return "unresolved discussions"
+	case "requested changes":
+		return "reviewer requested changes"
+	case "blocked":
+		return "blocked by another merge request"
+	case "checking", "unchecked":
+		return "GitLab is checking mergeability"
+	default:
+		return "not mergeable: " + imr.Reason
 	}
 }
 
@@ -647,7 +677,9 @@ func helpEntries() []helpEntry {
 		{sSelected.Styled("●"), "Selected for the merge train"},
 		{sFaint.Styled("○"), "Eligible, not selected"},
 		{sRunning.Styled(spinnerFrames[0]), "Pipeline running / merge status checking"},
-		{sError.Styled("✗"), "Pipeline failed or merge blocked"},
+		{sError.Styled("✗"), "Pipeline failed"},
+		{sError.Styled("≠"), "Merge conflicts"},
+		{sError.Styled("?"), "Other blocker, see the line below the list"},
 		{sFaint.Styled("✎"), "Draft merge request"},
 		{sWarning.Styled("◇"), "Unresolved discussions"},
 		{sWarning.Styled("↻"), "Reviewer requested changes"},
@@ -782,6 +814,19 @@ func (m MRListModel) View() tea.View {
 		linesRendered += items[i].lines
 	}
 
+	if idx := m.cursor - len(m.eligible); idx >= 0 && idx < len(m.ineligible) {
+		imr := m.ineligible[idx]
+		if m.contentHeight > mrListHeaderLines+mrListReasonLines {
+			for ; linesRendered < available; linesRendered++ {
+				b.WriteString("\n")
+			}
+		}
+		b.WriteString("\n  ")
+		b.WriteString(ineligibleIcon(imr.Reason, m.spinnerFrame))
+		b.WriteString(sFaint.Styled(fmt.Sprintf(" !%d: %s", imr.MR.IID, ineligibleDetail(imr))))
+		b.WriteString("\n")
+	}
+
 	return tea.NewView(b.String())
 }
 
@@ -812,14 +857,18 @@ func (m MRListModel) KeyHints() []KeyHint {
 	}
 }
 
-const mrListHeaderLines = 4 // repo, blank, section header, blank
+const (
+	mrListHeaderLines = 4 // repo, blank, section header, blank
+	mrListReasonLines = 2 // blank, why the MR under the cursor is ineligible
+)
 
 // visibleItems returns the number of lines that fit in the content area.
 func (m MRListModel) visibleItems() int {
-	if m.contentHeight <= mrListHeaderLines {
+	reserved := mrListHeaderLines + mrListReasonLines
+	if m.contentHeight <= reserved {
 		return m.totalCount() + 1 // +1 for separator; no constraint
 	}
-	return max(m.contentHeight-mrListHeaderLines, 1)
+	return m.contentHeight - reserved
 }
 
 // computeItemLineHeights returns the line count for each display item (same order as View).
