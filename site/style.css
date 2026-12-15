@@ -219,13 +219,59 @@ h1 span { color: var(--accent); white-space: nowrap }
 .move button:hover kbd { color: var(--accent); border-color: currentColor }
 #run { font-weight: 600; padding: 8px 14px; border-radius: 7px; color: #160f26; background: var(--accent); margin-left: auto }
 #run:enabled:hover { background: #d7c6ff }
-#how, #install { padding-block: 110px }
-#how h2 { text-align: center }
+main > .wrap { padding-block: clamp(60px, 8vw, 110px) }
+#how h2, #compare { text-align: center }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6%; margin-top: 60px }
 article > svg { width: 32px; height: 32px; color: var(--accent); margin-bottom: 20px }
 article p, #install p { margin-top: 14px }
-#install, footer { border-top: 1px solid var(--line) }
-#install { display: grid; grid-template-columns: 2fr 3fr; gap: 9% }
+main > .wrap + .wrap, footer { border-top: 1px solid var(--line) }
+#compare > p { margin-top: 18px; font-size: 18px }
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  text-align: left;
+  margin-block: 40px 24px;
+}
+.comparison article {
+  padding: clamp(20px, 2.5vw, 36px);
+  border: 1px solid var(--line);
+  background: #131222;
+  border-radius: 16px;
+}
+.comparison article:first-child { background: linear-gradient(140deg, #211936, #131222); border-color: #bda0ff55 }
+.comparison strong { font-weight: 580; color: var(--ink) }
+.sequence {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  margin-block: 24px;
+  font: 520 clamp(11px, 1.25vw, 15px) var(--mono);
+  color: var(--accent);
+}
+.sequence span { background: #c1a8ff12; padding: .5em; border-radius: 5px }
+#compare .link { margin-inline: auto }
+#install, #faq { display: grid; grid-template-columns: 2fr 3fr; gap: 9% }
+#faq h2 { text-wrap: balance }
+details { border-bottom: 1px solid var(--line) }
+summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 20px;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 540;
+  cursor: pointer;
+}
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; color: var(--accent); font: 22px/1 var(--mono) }
+details[open] summary::after { content: "−" }
+summary:hover, details[open] summary, details a { color: var(--accent) }
+details a { text-decoration: underline; text-underline-offset: 3px }
+details p { padding-bottom: 20px }
 #install > div { min-width: 0 }
 .link { font-weight: 520; color: var(--accent); gap: 4px; width: fit-content; margin-top: 14px }
 .link:hover { color: #e4d7ff }
@@ -240,11 +286,10 @@ footer { gap: 30px; color: var(--muted); font-size: 14px; padding-block: 35px }
 footer .brand { margin-right: auto; font-size: 24px; color: var(--ink) }
 
 @media (max-width: 900px) {
-  nav { gap: 23px }
+  nav { gap: 16px; font-size: 14px }
   .hero p { font-size: 18px; max-width: 530px }
   .steps { gap: 4% }
-  #how, #install { padding-block: 76px }
-  #install { grid-template-columns: 1fr 1.5fr; gap: 5% }
+  #install, #faq { grid-template-columns: 1fr 1.5fr; gap: 5% }
   .screen { padding: 22px }
   .row { font-size: 13px; gap: 10px }
 }
@@ -288,9 +333,13 @@ footer .brand { margin-right: auto; font-size: 24px; color: var(--ink) }
   #toggle, .shift { display: none }
   .controls { gap: 6px; flex-wrap: wrap; font-size: 12px }
   #run { padding: 9px 10px }
-  #how, #install { padding-block: 60px }
-  #how h2 { text-align: left }
-  .steps, #install { grid-template-columns: 1fr; gap: 32px }
+  #how h2, #compare { text-align: left }
+  .steps, #install, #faq, .comparison { grid-template-columns: 1fr; gap: 32px }
+  .comparison { margin-top: 26px; gap: 14px }
+  .sequence { font-size: clamp(10px, 3.2vw, 14px) }
+  #compare .link { margin-inline: 0; font-size: 15px }
+  #faq { gap: 14px }
+  summary { font-size: 17px }
   .steps { margin-top: 34px }
   article > svg { float: left; width: 26px; height: 26px; margin: 0 12px 0 0 }
   h3 { font-size: 20px }

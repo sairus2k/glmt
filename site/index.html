@@ -4,8 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google-site-verification" content="QmS76xPHYCQGlcGKrZELPvEMWdU9yojqXL2VyLpVnR8" />
-  <title>glmt — A local merge queue for GitLab</title>
-  <meta name="description" content="Choose and order GitLab merge requests in your terminal. glmt rebases and merges them one by one, then watches the final pipeline. Works with GitLab Free.">
+  <title>glmt — Open-source GitLab merge queue for the terminal</title>
+  <meta name="description" content="Try glmt, an open-source alternative to GitLab Merge Trains. Queue, rebase and merge requests in order from your terminal, even on GitLab Free.">
+  <link rel="canonical" href="https://sairus2k.github.io/glmt/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "glmt",
+    "url": "https://sairus2k.github.io/glmt/",
+    "description": "A local merge queue that rebases and merges GitLab merge requests in the order you choose.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": ["macOS", "Linux"],
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
+    "license": "https://github.com/sairus2k/glmt/blob/main/LICENSE",
+    "downloadUrl": "https://github.com/sairus2k/glmt/releases",
+    "sameAs": "https://github.com/sairus2k/glmt"
+  }
+  </script>
   <meta name="theme-color" content="#0c0a1c">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,7 +45,9 @@
       <nav id="links" aria-label="Main">
         <a href="#demo">Demo</a>
         <a href="#how">How it works</a>
+        <a href="#compare">Compare</a>
         <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
         <a href="https://github.com/sairus2k/glmt#readme">Docs <svg><use href="#out"/></svg></a>
       </nav>
       <a class="github" href="https://github.com/sairus2k/glmt">
@@ -103,10 +122,34 @@
         </div>
       </section>
 
+      <section id="compare" class="wrap">
+        <h2>glmt vs. GitLab Merge Trains</h2>
+        <p>Say you want to merge <code>!147</code> and then <code>!145</code>. When does CI test them together?</p>
+        <div class="comparison">
+          <article>
+            <h3>glmt</h3>
+            <p>Runs in your terminal on any GitLab tier, including Free.</p>
+            <div class="sequence" aria-hidden="true">
+              <span>Merge !147</span> → <span>Merge !145</span> → <span>CI</span>
+            </div>
+            <p>glmt merges <code>!147</code>, rebases <code>!145</code> onto the updated branch and merges it. It skips the branch pipeline after each rebase. You see the final CI result for the target branch <strong>after both merges</strong>.</p>
+          </article>
+          <article>
+            <h3>GitLab Merge Trains</h3>
+            <p>Runs inside GitLab on Premium and Ultimate.</p>
+            <div class="sequence" aria-hidden="true">
+              <span>CI !147</span> + <span>CI !147 + !145</span>
+            </div>
+            <p>GitLab can test <code>!147</code> alone and both changes together in parallel. The combined pipeline must pass <strong>before GitLab merges !145</strong>. Choose this option if you need that check before merging.</p>
+          </article>
+        </div>
+        <a class="link" href="https://docs.gitlab.com/ci/pipelines/merge_trains/">GitLab Merge Trains documentation <svg><use href="#out"/></svg></a>
+      </section>
+
       <section id="install" class="wrap">
         <div>
           <h2>Install glmt</h2>
-          <p>One binary for macOS and Linux. Works with GitLab.com and self-hosted GitLab, including the Free tier.</p>
+          <p>Free and open source. One binary for macOS and Linux. Works with GitLab.com and self-hosted GitLab, including the Free tier.</p>
           <a class="link" href="https://github.com/sairus2k/glmt/releases">Download a release <svg><use href="#out"/></svg></a>
         </div>
         <div>
@@ -123,6 +166,32 @@ brew install glmt</pre>
           <span role="status" id="feedback"></span>
           <p>Run <code>glmt --demo</code> to try a sample project. Run <code>glmt</code> to use your <code>glab</code> login or enter a GitLab token with <code>api</code> scope.</p>
           <a class="link" href="https://github.com/sairus2k/glmt#requirements">Check pipeline requirements <svg><use href="#out"/></svg></a>
+        </div>
+      </section>
+
+      <section id="faq" class="wrap">
+        <h2>Frequently asked questions</h2>
+        <div>
+          <details>
+            <summary>Can I use a merge queue on GitLab Free?</summary>
+            <p>Yes. glmt uses the GitLab API with your own merge permissions. It works on GitLab.com and self-hosted instances without a bot account, webhooks or a separate server.</p>
+          </details>
+          <details>
+            <summary>How can I try glmt without merging real changes?</summary>
+            <p>Use the <a href="#demo">interactive demo</a> or run <code>glmt --demo</code> after installation. Both use sample data and work without a GitLab login.</p>
+          </details>
+          <details>
+            <summary>What if my project requires successful pipelines?</summary>
+            <p>glmt skips the branch pipeline after a rebase. If your project requires pipelines to succeed, check whether it allows skipped pipelines to count as successful. This setting affects the whole project. If every rebased commit needs a fresh test run, glmt won’t fit that policy.</p>
+          </details>
+          <details>
+            <summary>Can I queue stacked merge requests?</summary>
+            <p>Yes. Put the base MR first. Once it merges, glmt retargets the next MR in the stack to the queue’s target branch before rebasing it. If glmt skips the base, it also skips the MRs that depend on it.</p>
+          </details>
+          <details>
+            <summary>What happens if a rebase fails or I stop the queue?</summary>
+            <p>On a conflict, glmt skips the affected MR and continues with independent requests. Press <kbd>Esc</kbd> to stop the queue. Merges that already finished stay in the target branch.</p>
+          </details>
         </div>
       </section>
     </main>
