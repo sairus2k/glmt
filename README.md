@@ -2,6 +2,8 @@
 
 A local TUI that queues and merges GitLab MRs one by one — a lightweight alternative to GitLab's merge trains.
 
+[Try the interactive glmt demo](https://sairus2k.github.io/glmt/) · [Compare glmt with GitLab Merge Trains](https://sairus2k.github.io/glmt/#compare)
+
 [![Go](https://github.com/sairus2k/glmt/actions/workflows/ci.yml/badge.svg)](https://github.com/sairus2k/glmt/actions/workflows/ci.yml)
 [![Go Report Card](https://goreportcard.com/badge/github.com/sairus2k/glmt)](https://goreportcard.com/report/github.com/sairus2k/glmt)
 
