@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>glmt — A local merge queue for GitLab</title>
+  <meta name="description" content="Choose and order GitLab merge requests in your terminal. glmt rebases and merges them one by one, then watches the final pipeline. Works with GitLab Free.">
+  <meta name="theme-color" content="#0c0a1c">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="demo.js"></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 5a1 1 0 0 1 1.5-1l12 7a1 1 0 0 1 0 2l-12 7A1 1 0 0 1 6 19Z"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 .6 6"/></symbol>
+  </svg>
+
+  <div class="sky">
+    <header class="wrap">
+      <a class="brand" href="#top"><img src="mark.svg" alt="" width="39" height="35">glmt</a>
+      <nav id="links" aria-label="Main">
+        <a href="#demo">Demo</a>
+        <a href="#how">How it works</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/sairus2k/glmt#readme">Docs <svg><use href="#out"/></svg></a>
+      </nav>
+      <a class="github" href="https://github.com/sairus2k/glmt">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58l-.02-2.23c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49.99.11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.23-3.22-.12-.3-.53-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.29-1.23 3.29-1.23.66 1.65.25 2.88.13 3.18a4.64 4.64 0 0 1 1.23 3.22c0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22l-.02 3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub
+      </a>
+      <button class="menu" aria-label="Navigation" aria-expanded="false" aria-controls="links">
+        <svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Merge requests, <span>in order.</span></h1>
+        <p>A local merge queue for GitLab. Pick your merge requests and let glmt rebase and merge them one by one.</p>
+        <div class="actions">
+          <a class="button primary" href="#install"><svg><use href="#download"/></svg>Install glmt</a>
+          <a class="button" href="#demo"><svg><use href="#play"/></svg>Try demo</a>
+        </div>
+        <img class="scene" src="train.webp" alt="" width="2172" height="724" fetchpriority="high">
+      </section>
+
+      <section id="demo" class="terminal" aria-label="Interactive glmt demo">
+        <div class="bar">
+          <span class="lights" aria-hidden="true"></span>
+          <h2>glmt <span>—</span> interactive demo</h2>
+          <button id="reset" title="Reset demo" aria-label="Reset demo"><svg><use href="#restart"/></svg></button>
+        </div>
+        <div class="screen">
+          <div class="command"><span>❯</span> glmt <span>--demo</span></div>
+          <noscript>Run <code>glmt --demo</code> in your terminal to try the sample queue, or enable JavaScript to try it here.</noscript>
+          <div id="queue" hidden>
+            <div class="status">
+              <strong>team/backend-api</strong>
+              <span id="summary" role="status"></span>
+            </div>
+            <div id="rows" aria-label="Sample merge requests"></div>
+            <div class="controls">
+              <div id="shortcuts">
+                <button id="toggle"><kbd>Space</kbd> Toggle</button>
+                <button id="all"><kbd>a</kbd> All</button>
+                <div class="move">
+                  <kbd class="shift">Shift</kbd>
+                  <button id="up" aria-label="Move up" title="Shift + ↑"><kbd>↑</kbd></button>
+                  <button id="down" aria-label="Move down" title="Shift + ↓"><kbd>↓</kbd></button>
+                  <span>Reorder</span>
+                </div>
+              </div>
+              <button id="run"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="wrap">
+        <h2>How it works</h2>
+        <div class="steps">
+          <article>
+            <svg viewBox="0 0 24 24"><path d="M10 5h11m-11 7h11m-11 7h11M2 5l1.5 1.5L6 3.5M2 12l1.5 1.5L6 10.5M2 19l1.5 1.5L6 17.5"/></svg>
+            <h3>Build your queue</h3>
+            <p>Run <code>glmt</code> in your repo. Press <kbd>Space</kbd> to select MRs and <kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> to reorder them. Blocked requests show the reason.</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8v8m12-.5C18 8 6 14 6 7"/></svg>
+            <h3>Merge in sequence</h3>
+            <p>Press <kbd>Enter</kbd> once. glmt rebases each MR onto the latest target branch and checks the commit SHA before merging. It skips MRs with conflicts.</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><use href="#check" x="4" y="4" width="16" height="16"/></svg>
+            <h3>Watch the final pipeline</h3>
+            <p>Follow each merge in your terminal. After the last merge, glmt waits for the final pipeline and shows its result. Press <kbd>o</kbd> to open it in GitLab.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="install" class="wrap">
+        <div>
+          <h2>Install glmt</h2>
+          <p>One binary for macOS and Linux. Works with GitLab.com and self-hosted GitLab, including the Free tier.</p>
+          <a class="link" href="https://github.com/sairus2k/glmt/releases">Download a release <svg><use href="#out"/></svg></a>
+        </div>
+        <div>
+          <div class="installer">
+            <div class="methods" aria-label="Installation method">
+              <button aria-pressed="true" data-method="brew">Homebrew</button>
+              <button aria-pressed="false" data-method="go">Go</button>
+              <button id="copy-command" aria-label="Copy install command" title="Copy install command"><svg><use href="#copy"/></svg></button>
+            </div>
+            <pre id="brew">brew tap sairus2k/tap
+brew install glmt</pre>
+            <pre id="go">go install github.com/sairus2k/glmt/cmd/glmt@latest</pre>
+          </div>
+          <span role="status" id="feedback"></span>
+          <p>Run <code>glmt --demo</code> to try a sample project. Run <code>glmt</code> to use your <code>glab</code> login or enter a GitLab token with <code>api</code> scope.</p>
+          <a class="link" href="https://github.com/sairus2k/glmt#requirements">Check pipeline requirements <svg><use href="#out"/></svg></a>
+        </div>
+      </section>
+    </main>
+  </div>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="29">glmt</a>
+    <a href="https://github.com/sairus2k/glmt/blob/main/LICENSE">MIT License</a>
+    <a href="https://github.com/sairus2k/glmt/issues">Issues <svg><use href="#out"/></svg></a>
+  </footer>
+</body>
+</html>
